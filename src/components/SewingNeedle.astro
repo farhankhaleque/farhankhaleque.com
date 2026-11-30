@@ -1,6 +1,8 @@
 ---
 // Looping animation: a needle bobs up and down in place while the
 // stitch line feeds out to its left, like fabric moving under it.
+// The thread runs from the needle's eye off to the left edge of the page
+// (the page clips it there) and ripples as the needle goes up and down.
 interface Props {
   class?: string;
 }
@@ -35,13 +37,48 @@ const { class: className = "" } = Astro.props;
     clip-path="url(#sewn-side)"
   ></line>
 
-  <!-- needle and thread -->
+  <!-- thread: eye of the needle to the page edge. Same 0.9s timing and easing as the
+       needle's bob (top at 0%, down from 45% to 55%, back up at 100%). -->
+  <path class="thread" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"
+    d="M100 3 C 92 -14, 64 -16, 34 -8 S -40 6, -110 0 S -260 -5, -1200 0">
+    <animate
+      attributeName="d"
+      dur="0.9s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keyTimes="0; 0.45; 0.55; 1"
+      keySplines="0.42 0 0.58 1; 0 0 1 1; 0.42 0 0.58 1"
+      values="M100 3 C 92 -14, 64 -16, 34 -8 S -40 6, -110 0 S -260 -5, -1200 0;
+              M100 27 C 97 6, 72 -2, 38 2 S -40 -7, -110 0 S -260 5, -1200 0;
+              M100 27 C 97 6, 72 -2, 38 2 S -40 -7, -110 0 S -260 5, -1200 0;
+              M100 3 C 92 -14, 64 -16, 34 -8 S -40 6, -110 0 S -260 -5, -1200 0"
+    ></animate>
+  </path>
+
+  <!-- needle -->
   <g class="needle">
-    <path d="M100 30 C 100 10, 78 2, 46 4" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"></path>
+    <!-- same clock as the thread, so the eye and the thread's end never drift apart -->
+    <animateTransform
+      attributeName="transform"
+      type="translate"
+      dur="0.9s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keyTimes="0; 0.45; 0.55; 1"
+      keySplines="0.42 0 0.58 1; 0 0 1 1; 0.42 0 0.58 1"
+      values="0 -24; 0 0; 0 0; 0 -24"
+    ></animateTransform>
     <path d="M98 18 Q 100 15 102 18 L102 84 L100 94 L98 84 Z" fill="currentColor"></path>
     <rect x="99.3" y="23" width="1.4" height="8" rx="0.7" fill="black"></rect>
   </g>
 </svg>
+
+<script>
+  // The needle and thread animate with SVG's own animation, which CSS can't pause.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll<SVGSVGElement>("svg.sewing").forEach((svg) => svg.pauseAnimations());
+  }
+</script>
 
 <style>
   .sewing {
@@ -50,18 +87,11 @@ const { class: className = "" } = Astro.props;
   .stitches {
     animation: feed 0.9s linear infinite;
   }
-  .needle {
-    animation: bob 0.9s ease-in-out infinite;
-  }
   @keyframes feed {
     from { stroke-dashoffset: 0; }
     to { stroke-dashoffset: 18; }
   }
-  @keyframes bob {
-    0%, 100% { transform: translateY(-24px); }
-    45%, 55% { transform: translateY(0); }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .stitches, .needle { animation: none; }
+    .stitches { animation: none; }
   }
 </style>
