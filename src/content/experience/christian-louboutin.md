@@ -9,6 +9,7 @@ stat: "1,000+"
 statLabel: "clients' samples I manage across 100+ products"
 summary: "Samples for 1,000+ clients across 100+ products, run from the New York showroom"
 color: "#2a2a2a"
+image: "/experience/christian-louboutin.jpg"
 ---
 
 - Manage samples for 1,000+ clients across 100+ products, maintaining the New York showroom and trafficking samples domestically and internationally
