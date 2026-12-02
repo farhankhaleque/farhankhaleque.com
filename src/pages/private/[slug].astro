@@ -3,18 +3,21 @@
 import Layout from "@/layouts/Layout.astro";
 import PrivateTerminal from "@/components/PrivateTerminal.astro";
 
+// Full page projects (src/data/private-full/) replace the terminal once unlocked.
 export function getStaticPaths() {
   const files = import.meta.glob<{ default: any }>("../../data/private/*.enc.json", { eager: true });
-  return Object.entries(files)
-    .map(([file, mod]) => ({ slug: file.split("/").pop()!.replace(".enc.json", ""), payload: mod.default }))
+  const full = import.meta.glob<{ default: any }>("../../data/private-full/*.enc.json", { eager: true });
+  const pages = (set: Record<string, { default: any }>, isFull: boolean) =>
+    Object.entries(set).map(([file, mod]) => ({ slug: file.split("/").pop()!.replace(".enc.json", ""), payload: mod.default, isFull }));
+  return [...pages(files, false), ...pages(full, true)]
     .filter(({ slug }) => slug !== "index")
-    .map(({ slug, payload }) => ({ params: { slug }, props: { payload } }));
+    .map(({ slug, payload, isFull }) => ({ params: { slug }, props: { payload, isFull } }));
 }
 
 const { slug } = Astro.params;
-const { payload } = Astro.props;
+const { payload, isFull } = Astro.props;
 ---
 
 <Layout title="Private" description="A private page." noindex>
-  <PrivateTerminal payload={payload} path={`~/private/projects/${slug}`} />
+  <PrivateTerminal payload={payload} path={`~/private/projects/${slug}`} full={isFull} />
 </Layout>

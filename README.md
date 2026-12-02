@@ -38,7 +38,8 @@ ciphertext. Each `private/<name>.html` becomes `/private/<name>`
 To edit a page, add one, or change the password:
 
 1. On a fresh checkout, recover the plaintext: `npm run decrypt-private -- "current password"`.
-2. Edit or add files in `private/`.
+2. Edit or add files in `private/`. A whole web page with its own styles and scripts goes in
+   `private/full/<name>.html` instead: after the password it replaces the terminal at `/private/<name>`.
 3. Run `npm run encrypt-private -- "password"` (use a new password here to change it).
 4. Commit `src/data/private/` and push.
 

@@ -6,8 +6,9 @@
 interface Props {
   payload: { iterations: number; salt: string; iv: string; data: string };
   path: string; // shown in the title bar, e.g. "~/private"
+  full?: boolean; // the decrypted content is a whole page that replaces this one
 }
-const { payload, path } = Astro.props;
+const { payload, path, full = false } = Astro.props;
 ---
 
 <section class="term-wrap">
@@ -71,7 +72,7 @@ const { payload, path } = Astro.props;
   @media (max-width: 640px) { .term-body { font-size: 0.95rem; padding: 1rem; } .t-list a .t-dim { display: none; } }
 </style>
 
-<script is:inline define:vars={{ payload }}>
+<script is:inline define:vars={{ payload, full }}>
   const KEY = "private-page-password";
   const form = document.getElementById("term-form");
   const input = document.getElementById("term-pw");
@@ -97,6 +98,13 @@ const { payload, path } = Astro.props;
   }
 
   function show(html) {
+    if (full) {
+      // A whole page (its own styles and scripts): swap it in for this one.
+      document.open();
+      document.write(html);
+      document.close();
+      return;
+    }
     out.innerHTML = html;
     gate.hidden = true;
     out.hidden = false;
