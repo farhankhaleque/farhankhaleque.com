@@ -2,6 +2,8 @@
 // of a (concept) hero necklace, while a counter in the corner adds up the
 // hands-on atelier hours each step takes. Built with framer-motion.
 //
+// Three builds, one per tier of the luxury pyramid (see BUILDS).
+//
 // Class project prototype (MKTG-UB Luxury Marketing). Hours are illustrative
 // estimates, not Jennifer Behr's real production data.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -23,85 +25,345 @@ type Step = {
   clicks: number;
   copy: string;
   tags: string[]; // course frameworks this step demonstrates
+  helper: Kind; // which animal helps
+  prop?: "pencil" | "wax" | "flame" | "ring" | "sparkle"; // what it carries (builds made from layered photos)
 };
 
-const STEPS: Step[] = [
+type Pillar = { col: string; v: "yes" | "watch"; why: string };
+
+// One build per tier of the pyramid. Everything a build says or shows comes from here.
+type Build = {
+  id: "suite" | "cap" | "clip";
+  tab: string;
+  tier: string; // the brief's tier name
+  consumer: string; // the matching consumer
+  role: string; // what the tier does for the house
+  name: string;
+  desc: string;
+  kicker: string;
+  headline: string;
+  intro: string;
+  edition: [string, string];
+  stamp: string; // written on the tile when the piece is finished
+  specs: [string, string][];
+  done: string;
+  next: string;
+  price: string;
+  lv: Pillar[];
+  // Builds without their own drawing code are three aligned photos: pencil, in progress, finished.
+  layers?: { sketch: string; mid: string; final: string; midSteps: number[]; finalSteps: number[] };
+  steps: Step[];
+};
+
+const LV_COLS = ["Increase revenues", "Increase margins", "Excellence in execution", "Quality", "Image and heritage", "Customer experience"];
+const lv = (rows: [Pillar["v"], string][]): Pillar[] => rows.map(([v, why], i) => ({ col: LV_COLS[i], v, why }));
+
+const BUILDS: Build[] = [
   {
-    id: "sketch",
-    title: "Draw it",
-    verb: "Draw a line",
-    hours: 6,
-    clicks: 4,
-    copy: "Jennifer trained as a sculptor and an art historian. Every piece starts as a pencil drawing at the studio table.",
-    tags: ["ASCEND · Art", "IP & design"],
+    id: "suite",
+    tab: "The Behr Suite",
+    tier: "Inaccessible luxury",
+    consumer: "Absolute consumer",
+    role: "The dream. It survives the trends and pulls everyone else in.",
+    name: "The Behr",
+    desc: "Our new hero suite: a crystal collar with a sculpted bow, and the earrings and brooch cast from the same carving. Carved, cast, set and signed by hand in our Brooklyn studio, and made to order. Make it yourself, one step at a time, and watch the hours add up. Nothing here is for sale.",
+    kicker: "The Behr Suite · Nº 01 to 50",
+    headline: "Make the Behr.",
+    intro: "Eight steps, from a pencil drawing to an engraved edition number. Every click is time our atelier spends on a single suite.",
+    edition: ["Edition", "50 suites, made to order"],
+    stamp: "Nº 01 of 50",
+    specs: [
+      ["Made in", "Brooklyn, New York"],
+      ["The suite", "Necklace, earrings, brooch"],
+      ["Price", "On request"],
+    ],
+    done: "In our studio it takes 77 hours of skilled hands: 20 stones set one by one, a bow carved in wax and cast in brass, a clasp we engineered ourselves. The earrings and the brooch are cast from the same carving. Fifty will be made, each one to order.",
+    next: "The Behr will be shown first where it is made. Fifty guests are invited to our Brooklyn studio to see the wax models, the tools and the hands behind it, one guest for each suite in the edition.",
+    price: "Made to order with a deposit, price on request. At 77 hours at the bench it sits above anything in the current collection, where the top necklace is $1,698 and the top headpiece is $3,125 (jenniferbehr.com, December 2026). Its job is the dream, not volume.",
+    lv: lv([
+      ["watch", "Small on its own: fifty suites. It earns through the halo it gives the two tiers below."],
+      ["yes", "Made to order with a deposit, so there is no unsold stock and the price follows the hours."],
+      ["watch", "Fifty suites at 77 hours is about 3,850 bench hours. Delivered across the year and never rushed."],
+      ["yes", "Every step stays in the Brooklyn studio. Nothing is outsourced."],
+      ["yes", "A sculptor's bow, in the jewelry the house has made since 2017."],
+      ["yes", "The client follows the piece at the bench and receives a numbered, signed suite."],
+    ]),
+    steps: [
+      {
+        id: "sketch",
+        title: "Draw it",
+        verb: "Draw a line",
+        hours: 6,
+        clicks: 4,
+        copy: "Jennifer trained as a sculptor and an art historian. Every piece starts as a pencil drawing at the studio table.",
+        tags: ["ASCEND · Art", "IP & design"],
+        helper: "bear",
+      },
+      {
+        id: "wax",
+        title: "Carve the wax",
+        verb: "Carve",
+        hours: 14,
+        clicks: 5,
+        copy: "The bow is carved by hand in jeweler's wax, at full size, until it holds its shape from every angle.",
+        tags: ["ASCEND · Design", "Skilled labor"],
+        helper: "beaver",
+      },
+      {
+        id: "source",
+        title: "Gather the materials",
+        verb: "Choose a material",
+        hours: 8,
+        clicks: 4,
+        copy: "Gold chain from a New York maker, vintage crystal from twenty years of archive, brilliants sorted by hand. We make only what we need.",
+        tags: ["ASCEND · Science", "Rare raw materials", "Controlled supply chain"],
+        helper: "magpie",
+      },
+      {
+        id: "cast",
+        title: "Cast in brass",
+        verb: "Pour",
+        hours: 10,
+        clicks: 4,
+        copy: "The wax burns away and molten brass takes its place, once for the collar, then for the earrings and the brooch. The product is the result of the process.",
+        tags: ["Specialized tools", "Proprietary process"],
+        helper: "salamander",
+      },
+      {
+        id: "set",
+        title: "Set every stone",
+        verb: "Set stones",
+        hours: 22,
+        clicks: 7,
+        copy: "Each crystal is placed and its prongs pressed closed by hand, one at a time. This is the step no machine does well.",
+        tags: ["Skilled labor", "Tacit knowledge"],
+        helper: "mouse",
+      },
+      {
+        id: "clasp",
+        title: "Engineer the clasp",
+        verb: "Fit the magnet",
+        hours: 5,
+        clicks: 3,
+        copy: "A clasp finished by hand with a magnet inside, adapted from the one we engineered for our hair pieces. It closes with one hand.",
+        tags: ["ASCEND · Engineering", "Proprietary process"],
+        helper: "lobster",
+      },
+      {
+        id: "assemble",
+        title: "Assemble",
+        verb: "Join",
+        hours: 9,
+        clicks: 3,
+        copy: "The bow is joined to the collar in the Brooklyn studio, where every Jennifer Behr piece is still made.",
+        tags: ["Factory at original location"],
+        helper: "squirrel",
+      },
+      {
+        id: "sign",
+        title: "Polish and sign",
+        verb: "Polish",
+        hours: 3,
+        clicks: 3,
+        copy: "A final polish and inspection, then the edition number is engraved by hand. Fifty will be made. Never more.",
+        tags: ["Limited collection", "Limited inventory"],
+        helper: "owl",
+      },
+    ],
   },
   {
-    id: "wax",
-    title: "Carve the wax",
-    verb: "Carve",
-    hours: 14,
-    clicks: 5,
-    copy: "The bow is carved by hand in jeweler's wax, at full size, until it holds its shape from every angle.",
-    tags: ["ASCEND · Design", "Skilled labor"],
+    id: "cap",
+    tab: "The Lace Juliet Cap",
+    tier: "Intermediary luxury",
+    consumer: "Aspirational consumer",
+    role: "Belongs to the luxurious world. This is where the house grows.",
+    name: "The Lace Juliet Cap",
+    desc: "A bridal cap in two French laces, shaped and sewn by hand in our Brooklyn studio after the headpieces of the 1920s. Make it yourself, one step at a time. Nothing here is for sale.",
+    kicker: "Lace Juliet Cap · Bridal",
+    headline: "Make the cap.",
+    intro: "Six steps, from an archive drawing to the last stitch. Every click is time our atelier spends on a single cap.",
+    edition: ["Made", "To need, never in bulk"],
+    stamp: "Signed inside",
+    specs: [
+      ["Made in", "Brooklyn, New York"],
+      ["Lace", "Chantilly and Alençon, France"],
+      ["Price", "$995"],
+    ],
+    done: "In our studio it takes about nine hours of skilled hands, and two laces that are still made in France the old way. It is made to need and never marked down.",
+    next: "Every bride is fitted in person. Request a private fitting at our Brooklyn studio and see the laces before they are cut.",
+    price: "$995, the price on jenniferbehr.com today. About nine hours at the bench and two French laces sit behind it. This is the tier a client comes back to: the bride returns for an anniversary piece.",
+    lv: lv([
+      ["yes", "Already a best seller. Fittings bring brides into the rest of the collection."],
+      ["yes", "About nine bench hours against $995, with no markdowns."],
+      ["yes", "Made to need in the studio, so output follows orders."],
+      ["yes", "Lace from named French looms, sewn by hand."],
+      ["yes", "Drawn from 1920s bridal headpieces, the house's own territory since 2005."],
+      ["yes", "A private fitting takes the place of a checkout page."],
+    ]),
+    layers: { sketch: "cap-sketch.webp", mid: "cap-base.webp", final: "cap.webp", midSteps: [1, 2], finalSteps: [3, 4] },
+    steps: [
+      {
+        id: "cap-draw",
+        title: "Draw it",
+        verb: "Draw a line",
+        hours: 0.5,
+        clicks: 3,
+        copy: "The shape comes from 1920s bridal headpieces. It starts as a pencil drawing, sized to sit close to the head.",
+        tags: ["ASCEND · Art", "IP & design"],
+        helper: "bear",
+        prop: "pencil",
+      },
+      {
+        id: "cap-lace",
+        title: "Choose the lace",
+        verb: "Choose",
+        hours: 0.5,
+        clicks: 3,
+        copy: "The base is French Chantilly lace, made in the north of France on looms more than 120 years old.",
+        tags: ["Rare raw materials", "Controlled supply chain"],
+        helper: "magpie",
+      },
+      {
+        id: "cap-block",
+        title: "Block the base",
+        verb: "Pin",
+        hours: 1.5,
+        clicks: 3,
+        copy: "The Chantilly is steamed and pinned over a wooden block until it holds the curve of the head.",
+        tags: ["Specialized tools", "ASCEND · Engineering"],
+        helper: "beaver",
+      },
+      {
+        id: "cap-lay",
+        title: "Lay the Alençon",
+        verb: "Place a motif",
+        hours: 2.5,
+        clicks: 5,
+        copy: "A second lace goes on top. Alençon has raised corded details, and each motif is placed by eye so the pattern meets at the crown.",
+        tags: ["ASCEND · Design", "Skilled labor"],
+        helper: "mouse",
+      },
+      {
+        id: "cap-sew",
+        title: "Sew it by hand",
+        verb: "Stitch",
+        hours: 3,
+        clicks: 5,
+        copy: "The two laces are joined with stitches small enough to vanish, and the edge is cut along the scallop.",
+        tags: ["Skilled labor", "Tacit knowledge"],
+        helper: "squirrel",
+        prop: "ring",
+      },
+      {
+        id: "cap-finish",
+        title: "Fit and sign",
+        verb: "Finish",
+        hours: 1,
+        clicks: 3,
+        copy: "A last fitting on the block, combs sewn in, and a label signed inside. We make only what we need.",
+        tags: ["Factory at original location", "Limited inventory"],
+        helper: "owl",
+        prop: "sparkle",
+      },
+    ],
   },
   {
-    id: "source",
-    title: "Gather the materials",
-    verb: "Choose a material",
-    hours: 8,
-    clicks: 4,
-    copy: "Gold chain from a New York maker, vintage crystal from twenty years of archive, hand-sorted brilliants. We make only what we need.",
-    tags: ["ASCEND · Science", "Rare raw materials", "Controlled supply chain"],
-  },
-  {
-    id: "cast",
-    title: "Cast in brass",
-    verb: "Pour",
-    hours: 10,
-    clicks: 4,
-    copy: "The wax burns away and molten brass takes its place. The product is the result of the process.",
-    tags: ["Specialized tools", "Proprietary process"],
-  },
-  {
-    id: "set",
-    title: "Set every stone",
-    verb: "Set stones",
-    hours: 22,
-    clicks: 7,
-    copy: "Each crystal is placed and its prongs pressed closed by hand, one at a time. This is the step no machine does well.",
-    tags: ["Skilled labor", "Tacit knowledge"],
-  },
-  {
-    id: "clasp",
-    title: "Engineer the clasp",
-    verb: "Fit the magnet",
-    hours: 5,
-    clicks: 3,
-    copy: "A hand-finished clasp with a magnet inside, adapted from the one we engineered for our hair pieces. It closes with one hand.",
-    tags: ["ASCEND · Engineering", "Proprietary process"],
-  },
-  {
-    id: "assemble",
-    title: "Assemble",
-    verb: "Join",
-    hours: 9,
-    clicks: 3,
-    copy: "The bow is joined to the collar in the Brooklyn studio, where every Jennifer Behr piece is still made.",
-    tags: ["Factory at original location"],
-  },
-  {
-    id: "sign",
-    title: "Polish and sign",
-    verb: "Polish",
-    hours: 3,
-    clicks: 3,
-    copy: "A final polish and inspection, then the edition number is engraved by hand. Fifty will be made. Never more.",
-    tags: ["Limited collection", "Limited inventory"],
+    id: "clip",
+    tab: "The Behr Clip",
+    tier: "Accessible luxury",
+    consumer: "Accessible consumer",
+    role: "The way in. It has to differentiate from premium products, and it funds the top.",
+    name: "The Behr Clip",
+    desc: "An everyday claw clip in tortoise acetate, carrying the same bow as the hero necklace, cast in brass and set by hand in our Brooklyn studio. Make it yourself, one step at a time. Nothing here is for sale.",
+    kicker: "The Behr Clip · Everyday",
+    headline: "Make the clip.",
+    intro: "Six steps and about two and a half hours at the bench. Every click is time our atelier spends on a single clip.",
+    edition: ["Made", "In small batches"],
+    stamp: "Signed",
+    specs: [
+      ["Made in", "Brooklyn, New York"],
+      ["The bow", "Cast from the Behr carving"],
+      ["Price", "$198"],
+    ],
+    done: "In our studio it takes about two and a half hours of skilled hands. The bow is cast from the same carving as Nº 01 to 50, and every crystal is set by hand. That is the difference from a clip that only looks like it.",
+    next: "The clip is the first piece most clients own. Ask to see it made at the bench when you visit our Brooklyn studio.",
+    price: "$198 is our assumption, in line with the Amira Jaw Clip in gold on jenniferbehr.com, where jaw clips run from $128 to $325. About two and a half bench hours keep the margin that pays for the talent and the prototypes at the top. Never discounted.",
+    lv: lv([
+      ["yes", "The entry price brings new clients in, as the brief asks."],
+      ["yes", "About two and a half bench hours against $198. This tier funds the top."],
+      ["watch", "Volume must never take bench time from the cap or the suite, so batches are capped."],
+      ["yes", "A cast bow and crystals set by hand, in the studio. Nothing is outsourced."],
+      ["watch", "Clips are the most copied category. It holds only because the bow and the signature are ours."],
+      ["yes", "Signed inside the jaw, boxed like the jewelry, and sold with the story of the bow."],
+    ]),
+    layers: { sketch: "clip-sketch.webp", mid: "clip-raw.webp", final: "clip.webp", midSteps: [1], finalSteps: [2, 3] },
+    steps: [
+      {
+        id: "clip-draw",
+        title: "Draw it",
+        verb: "Draw a line",
+        hours: 0.25,
+        clicks: 3,
+        copy: "The bow from the Behr necklace is redrawn at the scale of a clip, so the smallest piece we make carries the same line as the largest.",
+        tags: ["ASCEND · Art", "IP & design"],
+        helper: "bear",
+        prop: "pencil",
+      },
+      {
+        id: "clip-shape",
+        title: "Shape the acetate",
+        verb: "Shape",
+        hours: 0.5,
+        clicks: 3,
+        copy: "Tortoise cellulose acetate is cut, warmed and curved into two jaws that meet tooth for tooth.",
+        tags: ["ASCEND · Science", "Controlled supply chain"],
+        helper: "beaver",
+      },
+      {
+        id: "clip-cast",
+        title: "Cast the bow",
+        verb: "Pour",
+        hours: 0.5,
+        clicks: 3,
+        copy: "The bow is cast in brass from the same wax carving as the necklace, then plated in gold. The product is the result of the process.",
+        tags: ["Proprietary process", "Differentiate from premium"],
+        helper: "salamander",
+        prop: "flame",
+      },
+      {
+        id: "clip-set",
+        title: "Set the crystals",
+        verb: "Set a stone",
+        hours: 0.75,
+        clicks: 5,
+        copy: "Ten Austrian crystals are set by hand, one at a time. This is the step a copy skips.",
+        tags: ["Skilled labor", "Tacit knowledge"],
+        helper: "mouse",
+      },
+      {
+        id: "clip-spring",
+        title: "Fit the spring",
+        verb: "Fit",
+        hours: 0.25,
+        clicks: 3,
+        copy: "The spring is fitted and tested until the clip opens with one hand and holds through a whole day.",
+        tags: ["ASCEND · Engineering", "Specialized tools"],
+        helper: "lobster",
+      },
+      {
+        id: "clip-sign",
+        title: "Polish and sign",
+        verb: "Polish",
+        hours: 0.25,
+        clicks: 3,
+        copy: "A final polish, an inspection, and our signature inside the jaw. Made in small batches and never marked down.",
+        tags: ["Factory at original location", "Limited inventory"],
+        helper: "owl",
+        prop: "sparkle",
+      },
+    ],
   },
 ];
-
-const TOTAL_HOURS = STEPS.reduce((a, s) => a + s.hours, 0);
-const TOTAL_CLICKS = STEPS.reduce((a, s) => a + s.clicks, 0);
 
 // ---------- the piece, assembled from photographs ----------
 // Everything sits in a 600 x 560 box. Positions were measured from the cut-out photos
@@ -150,6 +412,24 @@ const fmtClock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+// "6 hours", "30 min", "1 h 30 min"
+const hoursLabel = (h: number) => {
+  if (Number.isInteger(h)) return `${h} ${h === 1 ? "hour" : "hours"}`;
+  const whole = Math.floor(h);
+  const min = Math.round((h - whole) * 60);
+  return whole ? `${whole} h ${min} min` : `${min} min`;
+};
+// Stops on the photo for the animal helpers, for builds made from layered photos.
+const LAYER_BOX = { x: 90, y: 70, w: 420, h: 420 };
+const LAYER_PTS = [
+  { x: 300, y: 190 },
+  { x: 232, y: 268 },
+  { x: 368, y: 268 },
+  { x: 300, y: 338 },
+  { x: 256, y: 214 },
+  { x: 344, y: 214 },
+  { x: 300, y: 262 },
+];
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -158,6 +438,11 @@ type Phase = "intro" | "play" | "done";
 export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: string; shopHref: string; assets: string }) {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<Phase>("intro");
+  const [buildId, setBuildId] = useState<Build["id"]>("suite");
+  const build = BUILDS.find((b) => b.id === buildId)!;
+  const STEPS = build.steps;
+  const TOTAL_HOURS = STEPS.reduce((a, s) => a + s.hours, 0);
+  const isSuite = build.id === "suite";
   const [step, setStep] = useState(0);
   const [clicks, setClicks] = useState(0); // within current step
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -183,7 +468,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
     const done = STEPS.slice(0, step).reduce((a, s) => a + s.hours, 0);
     const cur = STEPS[step] ? (STEPS[step].hours / STEPS[step].clicks) * clicks : 0;
     return phase === "done" ? TOTAL_HOURS : done + cur;
-  }, [step, clicks, phase]);
+  }, [step, clicks, phase, buildId]);
   const hoursMV = useMotionValue(0);
   const [hoursShown, setHoursShown] = useState(0);
   useMotionValueEvent(hoursMV, "change", (v) => setHoursShown(v));
@@ -207,9 +492,24 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
   const setP = progress(4);
   const claspP = progress(5);
   const assembleP = progress(6);
-  const signP = progress(7);
+  const lastP = progress(STEPS.length - 1);
+  const avgP = (ids: number[]) => ids.reduce((a, i) => a + progress(i), 0) / ids.length;
   const stonesSet = Math.round(setP * STONE_COUNT);
   const setIds = new Set(SET_ORDER.slice(0, stonesSet));
+
+  // Switch to another tier's build. Always starts it from the beginning.
+  function pick(id: Build["id"]) {
+    if (id === buildId && phase !== "done") return;
+    setBuildId(id);
+    setPhase("intro");
+    setStep(0);
+    setClicks(0);
+    setStartedAt(null);
+    setFinishedMs(null);
+    setHelpers([]);
+    setShowNotes(false);
+    hoursMV.set(0);
+  }
 
   function begin() {
     setPhase("play");
@@ -225,11 +525,15 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
   }
 
   // Which animal helps with each step, where on the necklace this click lands, and what it carries.
-  const HELPER_KIND: Kind[] = ["bear", "beaver", "magpie", "salamander", "mouse", "lobster", "squirrel", "owl"];
   // Every stop is a point on the necklace itself: on the chain, a stone, the clasp,
   // or solid gold on the bow (points measured from the cut-out photos).
   function helperTarget(si: number, n: number): { x: number; y: number; prop?: Prop } {
     const id = STEPS[si].id;
+    if (!isSuite) {
+      const pt = LAYER_PTS[(si * 2 + n - 1) % LAYER_PTS.length];
+      const kind = STEPS[si].prop;
+      return { ...pt, prop: kind ? { kind } : undefined };
+    }
     const stone = (i: number) => STONES[i];
     if (id === "sketch") return { ...[CHAIN_PT.l2, CHAIN_PT.r2, CLASP_AT, BOW_PT.knot][n - 1], prop: { kind: "pencil" } };
     if (id === "wax") return { ...[BOW_PT.loopL, BOW_PT.loopR, BOW_PT.knot, BOW_PT.lowL, BOW_PT.tailR][n - 1], prop: { kind: "wax" } };
@@ -262,7 +566,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
     const dir: 1 | -1 = from === "right" ? -1 : 1; // the sprite flips / rotates itself to face its direction of travel
     const h: Helper = {
       id,
-      kind: HELPER_KIND[si],
+      kind: STEPS[si].helper,
       dir,
       from,
       tx: ox + t.x * k,
@@ -283,7 +587,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
     const id = ++deltaId.current;
     setDeltas((d) => [...d.slice(-3), { id, text: `+${fmtHours(per)}` }]);
     setTimeout(() => setDeltas((d) => d.filter((x) => x.id !== id)), 1400);
-    if (s.id === "sign") setShine((n) => n + 1);
+    if (step === STEPS.length - 1) setShine((n) => n + 1);
 
     const next = clicks + 1;
     sendHelper(step, next);
@@ -315,12 +619,20 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
     <div className={`jb jb--${phase}`}>
       {/* Collection header, laid out like the shop's "Shop All" page */}
       <section className="jb-coll">
-        <h1 className="jb-coll-title">The Behr</h1>
-        <p className="jb-coll-desc">
-          Our new hero necklace: a crystal collar and a sculpted bow, carved, cast, set and signed by hand in our Brooklyn studio. Make it
-          yourself, one step at a time, and watch the hours add up. Nothing here is for sale.
-        </p>
+        <h1 className="jb-coll-title">{build.name}</h1>
+        <p className="jb-coll-desc">{build.desc}</p>
       </section>
+
+      {/* One build per tier of the pyramid */}
+      <nav className="jb-tiers" aria-label="Three pieces, one for each tier of the house">
+        {BUILDS.map((b) => (
+          <button key={b.id} className={`jb-tier ${b.id === buildId ? "on" : ""}`} aria-pressed={b.id === buildId} onClick={() => pick(b.id)}>
+            <span className="jb-tier-meta">{b.tier}</span>
+            <span className="jb-tier-name">{b.tab}</span>
+            <span className="jb-tier-sub">{b.consumer}</span>
+          </button>
+        ))}
+      </nav>
 
       <div className="jb-toolbar">
         <div className="jb-toolbar-left">
@@ -333,7 +645,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
           </span>
         </div>
         <div className="jb-toolbar-right">
-          <span className="jb-toolbar-label">Edition:</span> <span className="jb-count">50 pieces</span>
+          <span className="jb-toolbar-label">{build.edition[0]}:</span> <span className="jb-count">{build.edition[1]}</span>
         </div>
       </div>
 
@@ -353,7 +665,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                 <div className="jb-hud-row">
                   <span>This step</span>
                   <span>
-                    {fmtHours(stepHoursDone)} / {cur.hours} h
+                    {fmtHours(stepHoursDone)} / {hoursLabel(cur.hours)}
                   </span>
                 </div>
               )}
@@ -395,7 +707,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
           animate={{ scale: phase === "intro" ? 0.985 : 1 }}
           transition={{ duration: 0.8 }}
         >
-        <svg ref={svgRef} viewBox="0 0 600 560" className="jb-svg" aria-label="The Behr necklace, in progress" role="img">
+        <svg ref={svgRef} viewBox="0 0 600 560" className="jb-svg" aria-label={`${build.name}, in progress`} role="img">
           <defs>
             <radialGradient id="heat" cx="0.5" cy="0.5" r="0.5">
               <stop offset="0" stopColor="#ffb347" stopOpacity="0.85" />
@@ -424,10 +736,16 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                 transition={{ duration: 0.7 }}
               />
             </clipPath>
+            {/* layered photo builds: the pencil version wipes in as it is drawn */}
+            <clipPath id="layerClip">
+              <motion.rect x="0" y="0" width="600" initial={false} animate={{ height: phase === "intro" ? 560 : sketchP * 560 }} transition={{ duration: 0.7 }} />
+            </clipPath>
           </defs>
           {/* tile colour inside the SVG so multiplied photos blend into it */}
           <rect width="600" height="560" fill="#f6f6f6" />
 
+          {isSuite && (
+            <>
           {/* 1. Pencil drawing (also the faint preview on the intro) */}
           <motion.g initial={false} animate={{ opacity: phase === "intro" ? 0.55 : castP > 0 ? mix(0.8, 0, castP) : 0.9 }} transition={{ duration: 0.6 }}>
             <motion.path
@@ -581,6 +899,59 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
             </text>
           </motion.g>
 
+          {/* The rest of the suite: earrings and brooch, cast from the same carving */}
+          <motion.g initial={false} animate={{ opacity: castP }} transition={{ duration: 0.8 }}>
+            {[70, 122].map((x) => (
+              <g key={x}>
+                <image href={assets + "bow.webp"} x={x - 21} y={462} width={42} height={49.2} />
+                <motion.g
+                  initial={false}
+                  animate={{ opacity: setP >= 1 ? 1 : 0, scale: setP >= 1 ? 1 : 0.2 }}
+                  transition={spring}
+                  style={{ transformOrigin: `${x}px 452px` }}
+                >
+                  <circle cx={x} cy={452} r={9.4} fill="#c3a05c" />
+                  <image href={assets + "stone-a.webp"} x={x - 8} y={444} width={16} height={16} />
+                </motion.g>
+              </g>
+            ))}
+            <text x={96} y={534} className="jb-svg-sub" textAnchor="middle">
+              the earrings
+            </text>
+            <text x={500} y={410} className="jb-svg-sub" textAnchor="middle">
+              the brooch
+            </text>
+            <image href={assets + "bow.webp"} x={464} y={418} width={72} height={84.3} />
+          </motion.g>
+            </>
+          )}
+
+          {/* Builds made from three aligned photos: pencil, in progress, finished */}
+          {build.layers &&
+            (() => {
+              const L = build.layers;
+              const midP = avgP(L.midSteps);
+              const finP = avgP(L.finalSteps);
+              const at = { x: LAYER_BOX.x, y: LAYER_BOX.y, width: LAYER_BOX.w, height: LAYER_BOX.h, style: { mixBlendMode: "multiply" as const } };
+              return (
+                <g key={build.id}>
+                  <g clipPath="url(#layerClip)">
+                    {/* a clipped group blends on its own, so it needs the tile colour underneath */}
+                    <rect x={LAYER_BOX.x} y={LAYER_BOX.y} width={LAYER_BOX.w} height={LAYER_BOX.h} fill="#f6f6f6" />
+                    <motion.image
+                      href={assets + L.sketch}
+                      {...at}
+                      initial={false}
+                      animate={{ opacity: phase === "intro" ? 0.6 : mix(0.95, 0, clamp01(midP * 1.4)) }}
+                      transition={{ duration: 0.6 }}
+                    />
+                  </g>
+                  <motion.image href={assets + L.mid} {...at} initial={false} animate={{ opacity: phase === "intro" ? 0 : midP * (1 - finP) }} transition={{ duration: 0.7 }} />
+                  <motion.image href={assets + L.final} {...at} initial={false} animate={{ opacity: phase === "intro" ? 0 : finP }} transition={{ duration: 0.7 }} />
+                </g>
+              );
+            })()}
+
           {/* 8. Polish + edition number */}
           <motion.rect
             key={shine}
@@ -600,10 +971,10 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
             textAnchor="end"
             className="jb-svg-edition"
             initial={false}
-            animate={{ opacity: signP >= 1 ? 1 : 0, y: signP >= 1 ? 0 : 6 }}
+            animate={{ opacity: lastP >= 1 && phase !== "intro" ? 1 : 0, y: lastP >= 1 ? 0 : 6 }}
             transition={{ duration: 0.9, delay: 0.2 }}
           >
-            Nº 01 of 50
+            {build.stamp}
           </motion.text>
         </svg>
         </motion.div>
@@ -612,36 +983,35 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
           <AnimatePresence mode="wait">
             {phase === "intro" && (
               <motion.div key="intro" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.5 }}>
-                <p className="jb-kicker">The Behr Necklace · Nº 01–50</p>
-                <h2 className="jb-display">Make the Behr.</h2>
-                <p className="jb-body">
-                  Eight steps, from a pencil drawing to an engraved edition number. Every click is time our atelier spends on a single piece.
-                </p>
+                <p className="jb-kicker">{build.kicker}</p>
+                <h2 className="jb-display">{build.headline}</h2>
+                <p className="jb-body">{build.intro}</p>
                 <dl className="jb-specs">
-                  <div>
-                    <dt>Made in</dt>
-                    <dd>Brooklyn, New York</dd>
-                  </div>
+                  {build.specs.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
                   <div>
                     <dt>Hours by hand</dt>
-                    <dd>{TOTAL_HOURS}</dd>
-                  </div>
-                  <div>
-                    <dt>Stones, set by hand</dt>
-                    <dd>{STONE_COUNT}</dd>
+                    <dd>{hoursLabel(TOTAL_HOURS)}</dd>
                   </div>
                 </dl>
                 <button className="jb-btn" onClick={begin}>
                   Begin <span aria-hidden="true">+</span>
                 </button>
-                <p className="jb-fine">About a minute of your time. {TOTAL_HOURS} hours of ours.</p>
+                <p className="jb-fine">About a minute of your time. {hoursLabel(TOTAL_HOURS)} of ours.</p>
+                <button className="jb-link jb-film-replay" onClick={() => window.dispatchEvent(new Event("jb-film-replay"))}>
+                  Watch the film again
+                </button>
               </motion.div>
             )}
 
             {phase === "play" && (
               <motion.div key={cur.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4 }}>
                 <p className="jb-kicker">
-                  Step {String(step + 1).padStart(2, "0")} · {cur.hours} hours
+                  Step {String(step + 1).padStart(2, "0")} · {hoursLabel(cur.hours)}
                 </p>
                 <h2 className="jb-display">{cur.title}</h2>
                 <p className="jb-body">{cur.copy}</p>
@@ -660,31 +1030,38 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                     ))}
                   </span>
                 </div>
-                <p className="jb-fine">Tip: you can also click the necklace.</p>
+                <p className="jb-fine">Tip: you can also click the piece.</p>
               </motion.div>
             )}
 
             {phase === "done" && (
               <motion.div key="done" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2 }}>
-                <p className="jb-kicker">The Behr · Nº 01 of 50</p>
+                <p className="jb-kicker">
+                  {build.name} · {build.stamp}
+                </p>
                 <h2 className="jb-display">You made it in {fmtClock(yourMs)}.</h2>
-                <p className="jb-body">
-                  In our studio it takes {TOTAL_HOURS} hours of skilled hands: {STONE_COUNT} stones set one by one, a bow carved in wax and cast in
-                  brass, a clasp we engineered ourselves. Fifty will be made.
-                </p>
-                <p className="jb-body">
-                  The Behr will make its debut at a New York design museum, among pieces chosen for their craft. Afterwards, guests are
-                  invited to our Brooklyn studio to see the wax models, the tools and the hands that made it.
-                </p>
+                <p className="jb-body">{build.done}</p>
+                <p className="jb-body">{build.next}</p>
                 <a className="jb-btn" href={rsvpHref}>
-                  RSVP for the first showing <span aria-hidden="true">+</span>
+                  {isSuite ? "RSVP for the first showing" : "Request an invitation"} <span aria-hidden="true">+</span>
                 </a>
+                <div className="jb-next-tier">
+                  <span className="jb-fine">Make another piece:</span>
+                  {BUILDS.filter((b) => b.id !== buildId).map((b) => (
+                    <button key={b.id} className="jb-link" onClick={() => pick(b.id)}>
+                      {b.tab}
+                    </button>
+                  ))}
+                </div>
                 <div className="jb-final-links">
                   <a className="jb-link" href={shopHref}>
                     Explore the collection
                   </a>
                   <button className="jb-link" onClick={begin}>
                     Make it again
+                  </button>
+                  <button className="jb-link" onClick={() => window.dispatchEvent(new Event("jb-film-replay"))}>
+                    Watch the film
                   </button>
                 </div>
                 <button className="jb-notes-toggle" onClick={() => setShowNotes((v) => !v)} aria-expanded={showNotes}>
@@ -697,6 +1074,34 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                         <strong>Why a game.</strong> A nod to Hermès's 2011 website game: digital craftsmanship and cultural relevance without
                         selling anything. There are no prices or carts on this page.
                       </p>
+                      <p>
+                        <strong>Why a film.</strong> The page opens on a short winter film of the Behr being made. Marketing is not
+                        communications, so the film does not stand alone: it uses one lever, communications, to serve one offer, the Nº 01
+                        to 50 edition and its studio showing. It shows the process step by step because the product is the result of the
+                        process. What plays here is the animatic for a film to be commissioned from a named hand animator, the way Prada
+                        worked with John Pomeroy and Dior with Sylvain Chomet for holiday 2026. That name is the borrowed cultural capital.
+                      </p>
+                      <p>
+                        <strong>The pyramid: {build.tier.toLowerCase()}.</strong> {build.consumer}. {build.role} The three pieces on this
+                        page map the house onto the pyramid: the suite is inaccessible luxury and survives the trends, the Lace Juliet Cap is
+                        intermediary luxury and belongs to the luxurious world, and the clip is accessible luxury and has to differentiate
+                        from premium products.
+                      </p>
+                      <p>
+                        <strong>Price logic.</strong> {build.price}
+                      </p>
+                      <table className="jb-lv">
+                        <caption>LV Challenge check: {build.tab}</caption>
+                        <tbody>
+                          {build.lv.map((r) => (
+                            <tr key={r.col}>
+                              <th scope="row">{r.col}</th>
+                              <td className={`jb-lv-${r.v}`}>{r.v === "yes" ? "Holds" : "Watch"}</td>
+                              <td>{r.why}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                       <p>
                         <strong>Physical rarity → perceived rarity.</strong> The production side of the Luxury Business Model is strong at
                         Jennifer Behr but invisible to the customer. Each step surfaces one element: IP and design, skilled labor, rare raw
@@ -712,13 +1117,13 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                         into an in-person showing for the people who carry the story.
                       </p>
                       <p>
-                        <strong>Borrowed cultural capital.</strong> The first showing is at a museum, not a store: the institution's cultural capital
-                        transfers to the piece, as with Prada and contemporary art or Hermès × Sugimoto at Art Basel. Proposed venue: the Museum of
-                        Arts and Design (MAD), with The Salon Art + Design (via a partner gallery) for collectors. Curators{"'"} selection is the{" "}
-                        <em>Induct</em> step. The studio visit that follows is <em>Expertize</em>, and it keeps the factory at its original location
-                        in the story. A gallery or fair rather than an auction, per the course rule on new product.
+                        <strong>The first showing is at the studio.</strong> The factory at its original location is the strongest element of
+                        the production side and the one clients never see, so the showing happens at the bench and not in a store. Fifty places,
+                        one per piece, is <em>Expertize</em>: an insider experience for the clients, stylists, bridal planners and editors who
+                        carry the story, in the way Lamborghini buyers follow their car down the line. It is sized for an atelier and needs no
+                        outside venue.
                       </p>
-                      <p className="jb-fine">Hours, materials, the edition size and the venues are illustrative assumptions for this prototype, not confirmed partnerships.</p>
+                      <p className="jb-fine">Hours, materials, the edition size and the showing are illustrative assumptions for this prototype, not Jennifer Behr's real plans or production data.</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -729,13 +1134,13 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
       </section>
 
       {/* The eight steps, as a product grid */}
-      <section className="jb-grid-wrap" aria-label="The making of the Behr">
+      <section className="jb-grid-wrap" aria-label={`The making of ${build.name}`}>
         <div className="jb-toolbar jb-toolbar--grid">
           <div className="jb-toolbar-left">
             <span className="jb-count">The making</span>
           </div>
           <div className="jb-toolbar-right">
-            <span className="jb-toolbar-label">Total:</span> <span className="jb-count">{TOTAL_HOURS} hours</span>
+            <span className="jb-toolbar-label">Total:</span> <span className="jb-count">{hoursLabel(TOTAL_HOURS)}</span>
           </div>
         </div>
         <ul className="jb-grid">
@@ -747,7 +1152,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
               </div>
               <p className="jb-card-name">{s.title}</p>
               <p className="jb-card-meta">
-                {s.hours} hours <span>{s.tags[0]}</span>
+                {hoursLabel(s.hours)} <span>{s.tags[0]}</span>
               </p>
             </li>
           ))}
