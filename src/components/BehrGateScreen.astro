@@ -1,0 +1,55 @@
+---
+// The password screen for the Jennifer Behr concept pages: the same terminal window
+// as the other private pages. Goes first inside <body class="jb-body">.
+interface Props {
+  path: string; // shown in the title bar, e.g. "~/private/projects/jennifer-behr-site"
+}
+const { path } = Astro.props;
+---
+<div class="jb-gate">
+  <div class="term" role="region" aria-label="Private terminal">
+    <div class="term-bar" aria-hidden="true">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="term-title">farhan@khaleque: {path}</span>
+    </div>
+    <div class="term-body">
+      <p><span class="t-prompt">farhan@khaleque:~$</span> cd {path}</p>
+      <p class="t-out">{path}: restricted. authentication required.</p>
+      <form id="jb-gate-form" class="term-line" autocomplete="off">
+        <label for="jb-gate-pw" class="t-prompt">password:</label>
+        <input id="jb-gate-pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus aria-label="Password" />
+        <span class="cursor" aria-hidden="true"></span>
+      </form>
+      <p id="jb-gate-msg" class="t-dim" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    if (document.documentElement.classList.contains("jb-unlocked")) return;
+    var form = document.getElementById("jb-gate-form"), pw = document.getElementById("jb-gate-pw"), msg = document.getElementById("jb-gate-msg");
+    pw.focus();
+    // Clicking anywhere in the terminal focuses the password prompt.
+    document.querySelector(".jb-gate .term-body").addEventListener("click", function () { pw.focus(); });
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!pw.value) return;
+      msg.className = "t-dim";
+      msg.textContent = "verifying…";
+      var data = new TextEncoder().encode("jennifer-behr-site:" + pw.value.trim().toLowerCase());
+      var buf = await crypto.subtle.digest("SHA-256", data);
+      var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      if (hex !== window.__jbGateHash) {
+        msg.className = "t-err";
+        msg.textContent = "access denied. try again.";
+        pw.value = "";
+        pw.focus();
+        return;
+      }
+      try { sessionStorage.setItem("jb-gate", hex); } catch (x) {}
+      document.documentElement.classList.add("jb-unlocked");
+      window.scrollTo(0, 0);
+      window.dispatchEvent(new Event("jb-unlocked"));
+    });
+  })();
+</script>
