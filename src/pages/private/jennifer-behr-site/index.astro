@@ -4,12 +4,23 @@ import BehrHead from "@/components/BehrHead.astro";
 import BehrHeader from "@/components/BehrHeader.astro";
 import BehrFooter from "@/components/BehrFooter.astro";
 import BehrAtelier from "@/components/react/BehrAtelier";
+import BehrFilm from "@/components/react/BehrFilm";
 import { url } from "@/consts";
 ---
 <!doctype html>
 <html lang="en">
-  <head><BehrHead title="The Behr – Jennifer Behr (concept)" /></head>
+  <head>
+    <BehrHead title="The Behr – Jennifer Behr (concept)" />
+    <!-- Skip the opening film before first paint on repeat views and for reduced motion. -->
+    <script is:inline>
+      try {
+        if (sessionStorage.getItem("jb-film-seen") || matchMedia("(prefers-reduced-motion: reduce)").matches)
+          document.documentElement.classList.add("jb-film-seen");
+      } catch (e) {}
+    </script>
+  </head>
   <body class="jb-body">
+    <BehrFilm client:load src={url("/behr/film/behr-film.mp4")} poster={url("/behr/film/poster.webp")} />
     <BehrHeader />
     <main>
       <BehrAtelier client:load rsvpHref={url("/private/jennifer-behr-site/rsvp/")} shopHref="https://www.jenniferbehr.com/collections/shop-all" assets={url("/behr/")} />
