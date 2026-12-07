@@ -29,6 +29,9 @@ type Step = {
   prop?: "pencil" | "wax" | "flame" | "ring" | "sparkle"; // what it carries (builds made from layered photos)
 };
 
+type Pt = { x: number; y: number; r: number };
+type Stop = { x: number; y: number; img?: string }; // img: carry this photo instead of the step's prop
+
 type Pillar = { col: string; v: "yes" | "watch"; why: string };
 
 // One build per tier of the pyramid. Everything a build says or shows comes from here.
@@ -51,9 +54,46 @@ type Build = {
   price: string;
   lv: Pillar[];
   // Builds without their own drawing code are three aligned photos: pencil, in progress, finished.
-  layers?: { sketch: string; mid: string; final: string; midSteps: number[]; finalSteps: number[] };
+  // The finished photo is revealed piece by piece, where the helpers actually work:
+  // the bow when it is cast or joined, each crystal as it is set, the rest at the final polish.
+  layers?: {
+    sketch: string;
+    mid: string;
+    final: string;
+    midSteps: number[]; // steps that bring in the in-progress photo
+    bow: { cx: number; cy: number; rx: number; ry: number; step: number; bench?: { step: number; x: number; y: number; w: number } };
+    stones: Pt[]; // every crystal on the photo, in the order they are set
+    setStep: number;
+    restStep: number; // the final polish
+    ring?: { step: number; x: number; y: number; r: number }; // a place to point at when nothing visibly changes
+    stops: (Stop[] | "stones" | "bench")[]; // where the helper lands on each click, per step
+  };
   steps: Step[];
 };
+
+// Positions on the layered photos, in the game's 600 x 560 box (the 840 px photo sits at 90,70 at half size).
+// The cap's crystals were found by comparing the finished photo with the net-only one; the rest were measured
+// on a grid over the photos. Crystals are listed in the order they are set: from the brow up to the crown.
+const CAP_STONES: Pt[] = [{"x":190.9,"y":321.1,"r":7},{"x":185.7,"y":309.5,"r":6.5},{"x":407.9,"y":306.9,"r":7.5},{"x":182,"y":295.2,"r":8.5},{"x":414.7,"y":296.8,"r":5},{"x":407.2,"y":293.5,"r":8.5},{"x":182.4,"y":280.2,"r":9.5},{"x":402.6,"y":278.2,"r":10},{"x":415.7,"y":279.3,"r":6},{"x":419.3,"y":281.8,"r":8.5},{"x":186.7,"y":264.4,"r":9.5},{"x":425,"y":268.8,"r":8},{"x":173.5,"y":248.8,"r":7},{"x":195.5,"y":250.2,"r":10},{"x":210.2,"y":238,"r":10},{"x":229.3,"y":229,"r":10.5},{"x":251.6,"y":223.3,"r":11},{"x":325.2,"y":222.3,"r":11},{"x":346.8,"y":227.3,"r":10.5},{"x":181.1,"y":221.7,"r":7},{"x":214.9,"y":210.1,"r":8},{"x":275.7,"y":220.4,"r":11},{"x":301.2,"y":220,"r":12},{"x":172,"y":206.8,"r":6},{"x":270.9,"y":202.6,"r":9.5},{"x":332.2,"y":204.4,"r":9.5},{"x":195.6,"y":192.3,"r":7.5},{"x":184.3,"y":177.7,"r":6.5},{"x":240.7,"y":181.3,"r":8},{"x":301.9,"y":177,"r":9},{"x":367.6,"y":176.1,"r":8.5},{"x":178.7,"y":167.8,"r":5},{"x":216.7,"y":163.8,"r":7.5},{"x":383,"y":163.8,"r":7},{"x":418.9,"y":167.5,"r":5.5},{"x":271,"y":155.5,"r":8},{"x":332.2,"y":155.7,"r":8},{"x":397,"y":150.3,"r":6},{"x":194.8,"y":140.7,"r":5.5},{"x":201.6,"y":150,"r":6},{"x":244.1,"y":138.3,"r":7.5},{"x":357,"y":138.8,"r":7},{"x":403.7,"y":140.2,"r":5},{"x":301.7,"y":133.9,"r":8},{"x":373.7,"y":126.1,"r":6.5},{"x":215.7,"y":117.3,"r":5.5},{"x":224.9,"y":125.9,"r":6},{"x":273.6,"y":117.7,"r":7.5},{"x":327.8,"y":117.7,"r":7},{"x":383.3,"y":117.4,"r":6},{"x":252,"y":105.7,"r":6.5},{"x":346.8,"y":106.1,"r":7},{"x":240.9,"y":98.1,"r":6},{"x":276.9,"y":91.5,"r":6.5},{"x":300.5,"y":102,"r":7.5},{"x":322.1,"y":91.7,"r":6.5},{"x":358.2,"y":98.6,"r":5.5},{"x":263.5,"y":87.9,"r":5.5},{"x":334.8,"y":88.1,"r":6}];
+const CAP_BOW = { cx: 394, cy: 218, rx: 43, ry: 52 };
+const CAP_BENCH = { x: 108, y: 392, w: 62 }; // where the cast bow waits before it is joined
+// Set from the bow outwards, one each side per click.
+const CLIP_STONES: Pt[] = [
+  { x: 241, y: 262.5, r: 8.5 },
+  { x: 366.5, y: 244.5, r: 8.5 },
+  { x: 219.5, y: 270, r: 8 },
+  { x: 389.5, y: 247.5, r: 8 },
+  { x: 201, y: 280, r: 7.5 },
+  { x: 409.5, y: 251.5, r: 7.5 },
+  { x: 184, y: 289, r: 7 },
+  { x: 426.5, y: 256.5, r: 7 },
+  { x: 170, y: 300, r: 6.5 },
+  { x: 440, y: 262.5, r: 6.5 },
+];
+const CLIP_BOW = { cx: 303, cy: 254, rx: 57, ry: 53 };
+// Points on the cast bow, as fractions of its box (from the bow photo used by the necklace).
+const BOW_REL = { knot: [0.495, 0.331], loopL: [0.203, 0.27], tail: [0.655, 0.713] };
+const BOW_RATIO = 175.7 / 150;
 
 const LV_COLS = ["Increase revenues", "Increase margins", "Excellence in execution", "Quality", "Image and heritage", "Customer experience"];
 const lv = (rows: [Pillar["v"], string][]): Pillar[] => rows.map(([v, why], i) => ({ col: LV_COLS[i], v, why }));
@@ -173,34 +213,55 @@ const BUILDS: Build[] = [
   },
   {
     id: "cap",
-    tab: "The Lace Juliet Cap",
+    tab: "The Behr Juliet Cap",
     tier: "Intermediary luxury",
     consumer: "Aspirational consumer",
     role: "Belongs to the luxurious world. This is where the house grows.",
-    name: "The Lace Juliet Cap",
-    desc: "A bridal cap in two French laces, shaped and sewn by hand in our Brooklyn studio after the headpieces of the 1920s. Make it yourself, one step at a time. Nothing here is for sale.",
-    kicker: "Lace Juliet Cap · Bridal",
+    name: "The Behr Juliet Cap",
+    desc: "A Juliet cap made as jewelry: a net of gold chain with a crystal at every crossing and the Behr bow at the temple, built, set and signed by hand in our Brooklyn studio. Make it yourself, one step at a time. Nothing here is for sale.",
+    kicker: "Behr Juliet Cap · Bridal",
     headline: "Make the cap.",
-    intro: "Six steps, from an archive drawing to the last stitch. Every click is time our atelier spends on a single cap.",
-    edition: ["Made", "To need, never in bulk"],
+    intro: "Six steps, from a pencil drawing to the last polish. Every click is time our atelier spends on a single cap.",
+    edition: ["Made", "To order"],
     stamp: "Signed inside",
     specs: [
       ["Made in", "Brooklyn, New York"],
-      ["Lace", "Chantilly and Alençon, France"],
-      ["Price", "$995"],
+      ["The bow", "Cast from the Behr carving"],
+      ["Price", "$1,295"],
     ],
-    done: "In our studio it takes about nine hours of skilled hands, and two laces that are still made in France the old way. It is made to need and never marked down.",
-    next: "Every bride is fitted in person. Request a private fitting at our Brooklyn studio and see the laces before they are cut.",
-    price: "$995, the price on jenniferbehr.com today. About nine hours at the bench and two French laces sit behind it. This is the tier a client comes back to: the bride returns for an anniversary piece.",
+    done: "In our studio it takes about twelve hours of skilled hands: a net linked one crossing at a time, about sixty crystals set by hand, and a bow cast from the same carving as Nº 01 to 50. It is made to order and never marked down.",
+    next: "Every bride is fitted in person. Request a private fitting at our Brooklyn studio and have the cap shaped to your head.",
+    price: "$1,295 is our assumption. It sits between the Lace Juliet Cap at $995 and the Prevost Headpiece at $2,195 on jenniferbehr.com (December 2026). About twelve hours at the bench sit behind it. This is the tier a client comes back to: the bride who wore the cap returns for the earrings.",
     lv: lv([
-      ["yes", "Already a best seller. Fittings bring brides into the rest of the collection."],
-      ["yes", "About nine bench hours against $995, with no markdowns."],
-      ["yes", "Made to need in the studio, so output follows orders."],
-      ["yes", "Lace from named French looms, sewn by hand."],
-      ["yes", "Drawn from 1920s bridal headpieces, the house's own territory since 2005."],
+      ["yes", "A new bridal piece in a price band where the house already sells. Fittings bring brides into the rest of the collection."],
+      ["yes", "About twelve bench hours against $1,295, made to order, with no markdowns."],
+      ["watch", "Setting about sixty crystals is slow work. It is made to order so it never queues ahead of the suite."],
+      ["yes", "The net, the bow and the setting are all done in the studio. Nothing is outsourced."],
+      ["yes", "The Juliet cap is the house's own bridal territory, now carrying the bow."],
       ["yes", "A private fitting takes the place of a checkout page."],
     ]),
-    layers: { sketch: "cap-sketch.webp", mid: "cap-base.webp", final: "cap.webp", midSteps: [1, 2], finalSteps: [3, 4] },
+    layers: {
+      sketch: "cap-sketch.webp",
+      mid: "cap-base.webp",
+      final: "cap.webp",
+      midSteps: [1],
+      bow: { ...CAP_BOW, step: 4, bench: { step: 2, ...CAP_BENCH } },
+      stones: CAP_STONES,
+      setStep: 3,
+      restStep: 5,
+      stops: [
+        // draw: the crown, the brow, where the bow will sit
+        [{ x: 301.7, y: 133.9 }, { x: 301.2, y: 220 }, { x: 401, y: 198.5 }],
+        // build the net: four crossings of the lattice, from the brow up
+        [{ x: 240.7, y: 181.3 }, { x: 332.2, y: 155.7 }, { x: 273.6, y: 117.7 }, { x: 300.5, y: 102 }],
+        "bench", // cast the bow: on the bow itself, at the bench
+        "stones", // set the crystals: on the crystal being set
+        // join the bow: the squirrel carries it to the temple, then fixes it
+        [{ x: 401, y: 198.5, img: "bow.webp" }, { x: 373.5, y: 186.5 }, { x: 403.5, y: 240 }],
+        // polish: a brow crystal, the bow, the crown
+        [{ x: 275.7, y: 220.4 }, { x: 418.5, y: 185 }, { x: 301.9, y: 177 }],
+      ],
+    },
     steps: [
       {
         id: "cap-draw",
@@ -208,60 +269,62 @@ const BUILDS: Build[] = [
         verb: "Draw a line",
         hours: 0.5,
         clicks: 3,
-        copy: "The shape comes from 1920s bridal headpieces. It starts as a pencil drawing, sized to sit close to the head.",
+        copy: "A Juliet cap from the 1920s, redrawn as jewelry: a net of gold chain, a crystal at every crossing, and the bow from the Behr necklace at the temple.",
         tags: ["ASCEND · Art", "IP & design"],
         helper: "bear",
         prop: "pencil",
       },
       {
-        id: "cap-lace",
-        title: "Choose the lace",
-        verb: "Choose",
-        hours: 0.5,
-        clicks: 3,
-        copy: "The base is French Chantilly lace, made in the north of France on looms more than 120 years old.",
-        tags: ["Rare raw materials", "Controlled supply chain"],
-        helper: "magpie",
-      },
-      {
-        id: "cap-block",
-        title: "Block the base",
-        verb: "Pin",
-        hours: 1.5,
-        clicks: 3,
-        copy: "The Chantilly is steamed and pinned over a wooden block until it holds the curve of the head.",
+        id: "cap-net",
+        title: "Build the net",
+        verb: "Link",
+        hours: 3,
+        clicks: 4,
+        copy: "Fine gold chain is linked into a lattice over a wooden block, one crossing at a time, until it sits close to the head and moves with it.",
         tags: ["Specialized tools", "ASCEND · Engineering"],
         helper: "beaver",
+        prop: "ring",
       },
       {
-        id: "cap-lay",
-        title: "Lay the Alençon",
-        verb: "Place a motif",
-        hours: 2.5,
-        clicks: 5,
-        copy: "A second lace goes on top. Alençon has raised corded details, and each motif is placed by eye so the pattern meets at the crown.",
-        tags: ["ASCEND · Design", "Skilled labor"],
+        id: "cap-cast",
+        title: "Cast the bow",
+        verb: "Pour",
+        hours: 1,
+        clicks: 3,
+        copy: "The bow is cast in brass from the same wax carving as the necklace, then plated in gold. The product is the result of the process.",
+        tags: ["Proprietary process", "IP & design"],
+        helper: "salamander",
+        prop: "flame",
+      },
+      {
+        id: "cap-set",
+        title: "Set the crystals",
+        verb: "Set a stone",
+        hours: 6,
+        clicks: 6,
+        copy: "About sixty crystals, one at every crossing and a full row along the brow, each pressed into its bezel by hand.",
+        tags: ["Skilled labor", "Tacit knowledge"],
         helper: "mouse",
       },
       {
-        id: "cap-sew",
-        title: "Sew it by hand",
-        verb: "Stitch",
-        hours: 3,
-        clicks: 5,
-        copy: "The two laces are joined with stitches small enough to vanish, and the edge is cut along the scallop.",
-        tags: ["Skilled labor", "Tacit knowledge"],
+        id: "cap-join",
+        title: "Join the bow",
+        verb: "Join",
+        hours: 1,
+        clicks: 3,
+        copy: "The bow is joined at the temple and two combs are fitted inside, so the cap holds through a whole wedding day.",
+        tags: ["ASCEND · Design", "Factory at original location"],
         helper: "squirrel",
         prop: "ring",
       },
       {
-        id: "cap-finish",
-        title: "Fit and sign",
-        verb: "Finish",
-        hours: 1,
+        id: "cap-sign",
+        title: "Polish and sign",
+        verb: "Polish",
+        hours: 0.5,
         clicks: 3,
-        copy: "A last fitting on the block, combs sewn in, and a label signed inside. We make only what we need.",
-        tags: ["Factory at original location", "Limited inventory"],
+        copy: "A final polish and inspection, then our signature inside the band. Made to order and never marked down.",
+        tags: ["Limited inventory", "Skilled labor"],
         helper: "owl",
         prop: "sparkle",
       },
@@ -296,7 +359,30 @@ const BUILDS: Build[] = [
       ["watch", "Clips are the most copied category. It holds only because the bow and the signature are ours."],
       ["yes", "Signed inside the jaw, boxed like the jewelry, and sold with the story of the bow."],
     ]),
-    layers: { sketch: "clip-sketch.webp", mid: "clip-raw.webp", final: "clip.webp", midSteps: [1], finalSteps: [2, 3] },
+    layers: {
+      sketch: "clip-sketch.webp",
+      mid: "clip-raw.webp",
+      final: "clip.webp",
+      midSteps: [1],
+      bow: { ...CLIP_BOW, step: 2 },
+      stones: CLIP_STONES,
+      setStep: 3,
+      restStep: 5,
+      ring: { step: 4, x: 276.5, y: 205, r: 30 },
+      stops: [
+        // draw: the bow, the top of the clip, the lower jaw
+        [{ x: 309, y: 241 }, { x: 276.5, y: 160 }, { x: 190, y: 316.5 }],
+        // shape the acetate: the top, then each end of the jaw
+        [{ x: 276.5, y: 160 }, { x: 140, y: 336.5 }, { x: 460, y: 306.5 }],
+        // cast the bow: the knot, a loop, the tail
+        [{ x: 309, y: 241 }, { x: 270, y: 230 }, { x: 320, y: 286.5 }],
+        "stones", // set the crystals: on the crystal being set
+        // fit the spring: both ends of the hinge, then the coil
+        [{ x: 250, y: 211.5 }, { x: 306.5, y: 200 }, { x: 276.5, y: 205 }],
+        // polish: the bow, the last crystal, the top of the clip
+        [{ x: 336.5, y: 223.5 }, { x: 440, y: 262.5 }, { x: 276.5, y: 160 }],
+      ],
+    },
     steps: [
       {
         id: "clip-draw",
@@ -419,17 +505,8 @@ const hoursLabel = (h: number) => {
   const min = Math.round((h - whole) * 60);
   return whole ? `${whole} h ${min} min` : `${min} min`;
 };
-// Stops on the photo for the animal helpers, for builds made from layered photos.
+// The layered photos sit in this box inside the 600 x 560 stage.
 const LAYER_BOX = { x: 90, y: 70, w: 420, h: 420 };
-const LAYER_PTS = [
-  { x: 300, y: 190 },
-  { x: 232, y: 268 },
-  { x: 368, y: 268 },
-  { x: 300, y: 338 },
-  { x: 256, y: 214 },
-  { x: 344, y: 214 },
-  { x: 300, y: 262 },
-];
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -529,10 +606,28 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
   // or solid gold on the bow (points measured from the cut-out photos).
   function helperTarget(si: number, n: number): { x: number; y: number; prop?: Prop } {
     const id = STEPS[si].id;
-    if (!isSuite) {
-      const pt = LAYER_PTS[(si * 2 + n - 1) % LAYER_PTS.length];
+    if (build.layers) {
+      // Every stop is a measured point on the photo: the part of the piece this step works on.
+      const L = build.layers;
       const kind = STEPS[si].prop;
-      return { ...pt, prop: kind ? { kind } : undefined };
+      const prop: Prop | undefined = kind ? { kind } : undefined;
+      const stops = L.stops[si];
+      if (stops === "stones") {
+        // land on the most prominent crystal this click sets (alternating sides when they match)
+        const per = (k: number) => Math.round((k / STEPS[si].clicks) * L.stones.length);
+        const group = L.stones.slice(per(n - 1), Math.max(per(n - 1) + 1, per(n)));
+        const big = Math.max(...group.map((g) => g.r));
+        const best = group.filter((g) => g.r === big);
+        const st = best[n % 2 ? 0 : best.length - 1];
+        return { x: st.x, y: st.y, prop: { kind: "img", href: assets + "stone-a.webp", size: 16 } };
+      }
+      if (stops === "bench") {
+        const bn = L.bow.bench!;
+        const rel = [BOW_REL.knot, BOW_REL.loopL, BOW_REL.tail][(n - 1) % 3];
+        return { x: bn.x + rel[0] * bn.w, y: bn.y + rel[1] * bn.w * BOW_RATIO, prop };
+      }
+      const pt = stops[(n - 1) % stops.length];
+      return { x: pt.x, y: pt.y, prop: pt.img ? { kind: "img", href: assets + pt.img, size: 30 } : prop };
     }
     const stone = (i: number) => STONES[i];
     if (id === "sketch") return { ...[CHAIN_PT.l2, CHAIN_PT.r2, CLASP_AT, BOW_PT.knot][n - 1], prop: { kind: "pencil" } };
@@ -926,18 +1021,52 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
             </>
           )}
 
-          {/* Builds made from three aligned photos: pencil, in progress, finished */}
+          {/* Builds made from three aligned photos: pencil, in progress, finished.
+              The finished photo shows through a mask that opens where the work has been done. */}
           {build.layers &&
             (() => {
               const L = build.layers;
+              const play = phase !== "intro";
               const midP = avgP(L.midSteps);
-              const finP = avgP(L.finalSteps);
-              const at = { x: LAYER_BOX.x, y: LAYER_BOX.y, width: LAYER_BOX.w, height: LAYER_BOX.h, style: { mixBlendMode: "multiply" as const } };
+              const bench = L.bow.bench;
+              // A bow that is carried over from the bench arrives whole on the first click; one cast in place builds up.
+              const bowP = bench ? (progress(L.bow.step) > 0 ? 1 : 0) : progress(L.bow.step);
+              // Changes wait for the helper to reach the piece (it arrives about 0.9 s after the click).
+              const arrive = reduce ? 0 : 0.9;
+              const setLP = progress(L.setStep);
+              const restP = progress(L.restStep);
+              const setCount = Math.round(setLP * L.stones.length);
+              const benchP = bench ? progress(bench.step) * (1 - bowP) : 0;
+              const at = { x: LAYER_BOX.x, y: LAYER_BOX.y, width: LAYER_BOX.w, height: LAYER_BOX.h };
+              const maskId = `jb-done-${build.id}`;
               return (
                 <g key={build.id}>
+                  <mask id={maskId} maskUnits="userSpaceOnUse" x={at.x} y={at.y} width={at.width} height={at.height}>
+                    <motion.rect {...at} fill="#fff" initial={false} animate={{ opacity: restP }} transition={{ duration: 0.8 }} />
+                    <motion.ellipse
+                      cx={L.bow.cx}
+                      cy={L.bow.cy}
+                      rx={L.bow.rx}
+                      ry={L.bow.ry}
+                      fill="#fff"
+                      initial={false}
+                      animate={{ opacity: bowP }}
+                      transition={{ duration: 0.6, delay: arrive }}
+                    />
+                    {L.stones.map((st, i) => (
+                      <motion.circle
+                        key={i}
+                        cx={st.x}
+                        cy={st.y}
+                        r={st.r}
+                        fill="#fff"
+                        initial={false}
+                        animate={{ opacity: i < setCount ? 1 : 0 }}
+                        transition={{ duration: 0.35, delay: arrive + (reduce ? 0 : Math.min(0.4, (i % 10) * 0.04)) }}
+                      />
+                    ))}
+                  </mask>
                   <g clipPath="url(#layerClip)">
-                    {/* a clipped group blends on its own, so it needs the tile colour underneath */}
-                    <rect x={LAYER_BOX.x} y={LAYER_BOX.y} width={LAYER_BOX.w} height={LAYER_BOX.h} fill="#f6f6f6" />
                     <motion.image
                       href={assets + L.sketch}
                       {...at}
@@ -946,8 +1075,40 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                       transition={{ duration: 0.6 }}
                     />
                   </g>
-                  <motion.image href={assets + L.mid} {...at} initial={false} animate={{ opacity: phase === "intro" ? 0 : midP * (1 - finP) }} transition={{ duration: 0.7 }} />
-                  <motion.image href={assets + L.final} {...at} initial={false} animate={{ opacity: phase === "intro" ? 0 : finP }} transition={{ duration: 0.7 }} />
+                  <motion.image href={assets + L.mid} {...at} initial={false} animate={{ opacity: play ? midP : 0 }} transition={{ duration: 0.7 }} />
+                  <motion.image
+                    href={assets + L.final}
+                    {...at}
+                    mask={`url(#${maskId})`}
+                    initial={false}
+                    animate={{ opacity: play && midP > 0 ? 1 : 0 }}
+                    transition={{ duration: 0.4 }}
+                  />
+                  {bench && (
+                    <motion.g initial={false} animate={{ opacity: play ? benchP : 0 }} transition={{ duration: 0.5, delay: bowP ? 0 : arrive }}>
+                      <image href={assets + "bow.webp"} x={bench.x} y={bench.y} width={bench.w} height={bench.w * BOW_RATIO} />
+                      <text x={bench.x + bench.w / 2} y={bench.y + bench.w * BOW_RATIO + 16} className="jb-svg-sub" textAnchor="middle">
+                        the bow, cast
+                      </text>
+                    </motion.g>
+                  )}
+                  {L.ring && (
+                    <motion.circle
+                      cx={L.ring.x}
+                      cy={L.ring.y}
+                      r={L.ring.r}
+                      fill="none"
+                      stroke="#a8853b"
+                      strokeWidth="1.2"
+                      initial={false}
+                      animate={{
+                        opacity: step === L.ring.step && phase === "play" ? 1 : 0,
+                        scale: progress(L.ring.step) >= 1 ? [1, 1.5, 1] : 1,
+                      }}
+                      style={{ transformOrigin: `${L.ring.x}px ${L.ring.y}px` }}
+                      transition={{ duration: 0.8 }}
+                    />
+                  )}
                 </g>
               );
             })()}
@@ -1083,7 +1244,7 @@ export default function BehrAtelier({ rsvpHref, shopHref, assets }: { rsvpHref: 
                       </p>
                       <p>
                         <strong>The pyramid: {build.tier.toLowerCase()}.</strong> {build.consumer}. {build.role} The three pieces on this
-                        page map the house onto the pyramid: the suite is inaccessible luxury and survives the trends, the Lace Juliet Cap is
+                        page map the house onto the pyramid: the suite is inaccessible luxury and survives the trends, the Juliet cap is
                         intermediary luxury and belongs to the luxurious world, and the clip is accessible luxury and has to differentiate
                         from premium products.
                       </p>
