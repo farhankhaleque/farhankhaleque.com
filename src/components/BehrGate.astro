@@ -1,6 +1,8 @@
 ---
-// Password screen for the Jennifer Behr concept pages. These pages have their own
-// password, separate from the rest of /private.
+// Password check for the Jennifer Behr concept pages, for the page <head>.
+// These pages have their own password, separate from the rest of /private.
+// The screen itself is BehrGateScreen.astro, which looks like the terminal on the
+// other private pages (see PrivateTerminal.astro).
 //
 // This is a gate, not encryption: the pages are built with interactive code, so
 // their content is in the page source. It keeps casual visitors out. Only a hash of
@@ -14,14 +16,40 @@ const HASH = "698f3f5077eaf4cff60cc813f029037af9e5e1c5f7e33cd8b50420063fc2935d";
   } catch (e) {}
   window.__jbGateHash = HASH;
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
 <style is:global>
   html:not(.jb-unlocked) body.jb-body > :not(.jb-gate) { display: none !important; }
+  html:not(.jb-unlocked), html:not(.jb-unlocked) body.jb-body { background: #000; }
   html.jb-unlocked .jb-gate { display: none; }
-  .jb-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: var(--jb-bg); }
-  .jb-gate-card { width: 100%; max-width: 420px; background: #f1f2ee; padding: 52px 40px 40px; text-align: center; }
-  .jb-gate-card .jb-display { font-size: 44px; margin: 0 0 14px; }
-  .jb-gate-form { display: flex; flex-direction: column; gap: 14px; margin-top: 28px; }
-  .jb-gate-form label { display: flex; flex-direction: column; }
-  .jb-gate-form input { height: 50px; padding: 0 16px; border: 1px solid #8b8b8b; background: #fff; font-family: var(--jb-sans); font-size: 14px; letter-spacing: 0.08em; color: var(--jb-ink); outline: none; border-radius: 0; }
-  .jb-gate-form input:focus { border-color: var(--jb-sage); }
+  /* Same terminal as the other private pages. */
+  .jb-gate { min-height: 100vh; background: #000; display: flex; justify-content: center; align-items: flex-start; padding: 7rem 1.25rem 6rem; }
+  .jb-gate .term {
+    --t-green: #4af626; --t-text: #e6e6e6; --t-dim: #7d7d7d; --t-bg: #0a0a0a;
+    width: 100%; max-width: 52rem; background: var(--t-bg); color: var(--t-text);
+    border: 1px solid #2a2a2a; border-radius: 8px; overflow: hidden;
+    font-family: "Courier Prime", "Courier New", ui-monospace, monospace;
+    box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(74, 246, 38, 0.06);
+  }
+  .jb-gate .term-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #161616; border-bottom: 1px solid #2a2a2a; }
+  .jb-gate .term-bar .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .jb-gate .term-bar .r { background: #ff5f57; } .jb-gate .term-bar .y { background: #febc2e; } .jb-gate .term-bar .g { background: #28c840; }
+  .jb-gate .term-title { flex: 1; text-align: center; color: var(--t-dim); font-size: 0.85rem; margin-right: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jb-gate .term-body { padding: 1.25rem 1.25rem 1.75rem; font-size: 1.05rem; line-height: 1.7; min-height: 22rem; overflow-wrap: anywhere; cursor: text; }
+  .jb-gate .term-body p { margin: 0 0 0.35rem; }
+  .jb-gate .term-body .t-out { margin-bottom: 1.1rem; }
+  .jb-gate .t-prompt { color: var(--t-green); font-weight: 700; margin-right: 0.5ch; }
+  .jb-gate .t-dim { color: var(--t-dim); }
+  .jb-gate .t-err { color: #ff5f57; }
+  .jb-gate .term-line { display: flex; align-items: center; margin: 0; }
+  .jb-gate .term-line input {
+    background: transparent; border: 0; outline: none; color: var(--t-text); font: inherit;
+    caret-color: transparent; width: 0; min-width: 1ch; field-sizing: content; letter-spacing: 0.15em; padding: 0;
+  }
+  .jb-gate .cursor { display: inline-block; width: 0.6em; height: 1.15em; background: var(--t-green); animation: jb-t-blink 1s steps(1) infinite; }
+  .jb-gate .term-line input:not(:focus) + .cursor { animation: none; background: transparent; outline: 1px solid var(--t-green); }
+  @keyframes jb-t-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .jb-gate .cursor { animation: none; } }
+  @media (max-width: 640px) { .jb-gate { padding-top: 4rem; } .jb-gate .term-body { font-size: 0.95rem; padding: 1rem; } }
 </style>
