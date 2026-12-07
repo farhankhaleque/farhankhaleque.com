@@ -4,12 +4,47 @@
 import BehrHead from "@/components/BehrHead.astro";
 import BehrHeader from "@/components/BehrHeader.astro";
 import BehrFooter from "@/components/BehrFooter.astro";
+import BehrGate from "@/components/BehrGate.astro";
 import { url } from "@/consts";
 ---
 <!doctype html>
 <html lang="en">
-  <head><BehrHead title="First Showing – Jennifer Behr (concept)" /></head>
+  <head>
+    <BehrHead title="First Showing – Jennifer Behr (concept)" />
+    <BehrGate />
+  </head>
   <body class="jb-body">
+    <div class="jb-gate">
+      <section class="jb-gate-card">
+        <p class="jb-logo jb-logo--card">Jennifer&nbsp;&nbsp;Behr</p>
+        <h1 class="jb-display jb-display--center">Private Preview</h1>
+        <p class="jb-body jb-center">This concept is shared by invitation. Enter the password to continue.</p>
+        <form id="jb-gate-form" class="jb-gate-form" autocomplete="off">
+          <label><span class="jb-sr">Password</span><input id="jb-gate-pw" type="password" placeholder="PASSWORD" autocomplete="off" autocapitalize="none" spellcheck="false" required /></label>
+          <p id="jb-gate-err" class="jb-err" role="alert"></p>
+          <button class="jb-btn jb-btn--block" type="submit">Enter</button>
+        </form>
+        <p class="jb-fine jb-center">A student concept for MKTG-UB Luxury Marketing. Not affiliated with Jennifer Behr.</p>
+      </section>
+    </div>
+    <script is:inline>
+      (function () {
+        if (document.documentElement.classList.contains("jb-unlocked")) return;
+        var form = document.getElementById("jb-gate-form"), pw = document.getElementById("jb-gate-pw"), err = document.getElementById("jb-gate-err");
+        pw.focus();
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          var data = new TextEncoder().encode("jennifer-behr-site:" + pw.value.trim().toLowerCase());
+          var buf = await crypto.subtle.digest("SHA-256", data);
+          var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+          if (hex !== window.__jbGateHash) { err.textContent = "That password is not right."; pw.value = ""; pw.focus(); return; }
+          try { sessionStorage.setItem("jb-gate", hex); } catch (x) {}
+          document.documentElement.classList.add("jb-unlocked");
+          window.scrollTo(0, 0);
+          window.dispatchEvent(new Event("jb-unlocked"));
+        });
+      })();
+    </script>
     <BehrHeader />
     <main class="jb-rsvp">
       <section class="jb-rsvp-card">

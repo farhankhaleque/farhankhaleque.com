@@ -21,9 +21,17 @@ export default function BehrFilm({ src, poster }: { src: string; poster: string 
       document.documentElement.classList.contains(SEEN_KEY) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (skip) return setOpen(false);
-    document.documentElement.classList.add("jb-film-open");
-    video.current?.play().catch(() => {});
-    return () => document.documentElement.classList.remove("jb-film-open");
+    // Behind the password screen the film waits; it starts once the page is unlocked.
+    const start = () => {
+      document.documentElement.classList.add("jb-film-open");
+      video.current?.play().catch(() => {});
+    };
+    if (document.documentElement.classList.contains("jb-unlocked")) start();
+    else window.addEventListener("jb-unlocked", start, { once: true });
+    return () => {
+      window.removeEventListener("jb-unlocked", start);
+      document.documentElement.classList.remove("jb-film-open");
+    };
   }, []);
 
   // "Watch the film" links elsewhere on the page replay it.
@@ -75,7 +83,6 @@ export default function BehrFilm({ src, poster }: { src: string; poster: string 
         poster={poster}
         muted={muted}
         playsInline
-        autoPlay
         preload="auto"
         onEnded={() => setEnded(true)}
         onClick={() => (ended ? close() : undefined)}
