@@ -6,3 +6,5 @@ dist/
 .env
 private/*.html
 private/full/*.html
+# files made for Farhan to download; not part of the site
+deliverables/
