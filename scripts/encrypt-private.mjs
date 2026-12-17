@@ -8,11 +8,15 @@
 //
 //   npm run encrypt-private -- "password"   plaintext -> ciphertext
 //   npm run decrypt-private -- "password"   ciphertext -> plaintext (to edit on a fresh checkout)
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync } from "node:fs";
+//
+// Encrypting stops if the password doesn't open the current /private page, so a typo can't
+// change it by accident. To change it on purpose, add --new-password.
+import { existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync } from "node:fs";
 import { webcrypto as crypto } from "node:crypto";
 
 const decrypt = process.argv.includes("--decrypt");
-const password = process.argv.filter((a) => a !== "--decrypt")[2] || process.env.PRIVATE_PASSWORD;
+const newPassword = process.argv.includes("--new-password");
+const password = process.argv.filter((a) => a !== "--decrypt" && a !== "--new-password")[2] || process.env.PRIVATE_PASSWORD;
 if (!password) {
   console.error(`Give a password: npm run ${decrypt ? "decrypt" : "encrypt"}-private -- "your password"`);
   process.exit(1);
@@ -85,6 +89,16 @@ if (decrypt) {
   if (!pages.includes("index.html")) {
     console.error(`Missing ${SRC}/index.html. Run npm run decrypt-private -- "password" first.`);
     process.exit(1);
+  }
+  if (!newPassword && existsSync(`${OUT}/index.enc.json`)) {
+    const p = JSON.parse(readFileSync(`${OUT}/index.enc.json`, "utf8"));
+    const key = await keyFor(unb64(p.salt), "decrypt");
+    try {
+      await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(p.iv) }, key, unb64(p.data));
+    } catch {
+      console.error("That isn't the current password, so nothing was changed. To change it on purpose, add --new-password.");
+      process.exit(1);
+    }
   }
   // Drop ciphertext for pages that no longer exist.
   for (const f of readdirSync(OUT)) {
